@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>스토리 인사이트 랩</title>
+<style>
+:root { color-scheme:light; --ink:#172b32; --dim:#526871; --teal:#006458; --line:#d4deda; --paper:#fff; }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body { margin:0; background:#f5f7f4; color:var(--ink); font:16px/1.6 system-ui,"Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere }
+.wrap { width:min(1080px,92%); margin:auto }
+header { background:#12363a; color:white; padding:17px 0 }
+.bar,.brand,.actions,nav,.stats,.rowHead { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.bar,.rowHead { justify-content:space-between }
+.brand { font-weight:700; font-size:18px; letter-spacing:-.03em }
+.logo { font:italic bold 25px/33px Georgia,serif; color:#13373c; background:#bce6c6; display:inline-block; width:33px; text-align:center; border-radius:11px 3px }
+.privacy { color:#cdf5dd; font-size:14px }
+.privacy::before { content:""; display:inline-block; width:7px; height:7px; background:#8be7af; border-radius:50%; margin-right:7px }
+nav { border-bottom:1px solid var(--line); padding-top:18px; gap:24px }
+button,input,textarea,select { font:inherit; color:inherit; max-width:100% }
+button,select { cursor:pointer; border:1px solid #bacac7; border-radius:8px; background:white; padding:9px 15px; font-size:14px; font-weight:600 }
+button:hover,summary:hover { color:var(--teal); background:#e8f6ec }
+button:disabled { opacity:.5; cursor:default }
+.primary { background:var(--teal); color:white; border-color:var(--teal) }
+.primary:hover { background:#08483f; color:white }
+nav button { padding:12px 2px; border:0; background:none; border-bottom:3px solid transparent; color:var(--dim); font-size:16px; border-radius:0 }
+nav button[aria-pressed=true] { color:var(--teal); border-color:var(--teal) }
+:focus-visible { outline:3px solid #b75815; outline-offset:3px }
+h1,h2,h3,p { margin:0; letter-spacing:-.035em }
+h1 { font-size:clamp(25px,4.5vw,35px); line-height:1.3; margin-bottom:8px }
+h2 { font-size:21px } h3 { font-size:17px }
+p,small,.hint,footer { color:var(--dim) }
+.intro { margin:34px 0 26px; align-items:flex-end }
+.actions { gap:8px }
+.panel { background:var(--paper); border:1px solid var(--line); padding:22px 25px; margin-bottom:15px; border-radius:14px }
+.pair,.criteria { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.panel .pair { margin:18px 0 }
+#diff .panel .pair { margin-top:0 }
+label,summary { font-weight:650 }
+summary { cursor:pointer; width:fit-content }
+.hint,small { font-size:14px; font-weight:400 }
+.hint { margin:12px 0 }
+small { margin-left:6px }
+textarea,input[type=file] { display:block; width:100%; margin-top:8px; background:#f9fbfa; border:1px solid #b9cac4; border-radius:9px; padding:14px; font-size:15px; font-weight:400; resize:vertical }
+input::file-selector-button { color:var(--teal); font-weight:600; border:0; background:#e0f1eb; border-radius:5px; margin-right:10px; padding:8px; cursor:pointer }
+.stats { display:grid; grid-template-columns:2.2fr repeat(3,1fr); font-size:14px; color:var(--dim) }
+.stats strong { color:var(--ink); display:block; font-size:26px; line-height:1.3 }
+#percentage { font-size:34px; color:var(--teal) }
+#revise,[data-state=revise],[role=alert] { color:#9c390e }
+[data-state=done] { color:var(--teal); background:#eef9f2 }
+[data-state=skip] { color:var(--dim) }
+progress { width:55%; height:12px; accent-color:var(--teal) }
+.toolbar { margin:25px 0 14px }
+.toolbar label { font-size:14px; color:var(--dim) }
+.rowHead { border-bottom:1px solid #e6ecea; padding-bottom:13px; margin-bottom:16px }
+.rowHead span { font-weight:650; font-size:14px; color:var(--teal) }
+.criteria label { display:flex; gap:10px; justify-content:space-between; align-items:center; font-size:15px; font-weight:500 }
+.criteria select { padding:7px; flex:none }
+.criteria { column-gap:32px }
+#changes .pair { margin:10px 0 0; gap:10px }
+#notes,[role=alert]:not(:empty) { margin:15px 0 }
+.excerpt { background:#f6f8f7; border-radius:8px; padding:12px; white-space:pre-wrap }
+.excerpt strong { font-size:13px; display:block; color:var(--dim); margin-bottom:8px }
+mark { background:#ffdfcd; color:#692605 }
+.new mark { background:#cbf2dd; color:#094c36 }
+footer.wrap { margin-top:40px; padding:18px 0 35px; border-top:1px solid var(--line); font-size:13px }
+@media(max-width:760px) {
+  .wrap { width:92% } .pair,.criteria { grid-template-columns:minmax(0,1fr) }
+  .stats { grid-template-columns:repeat(3,1fr) } .completion { grid-column:1/-1 }
+  .panel { padding:17px } .intro { margin:24px 0 18px }
+  .bar { gap:10px } .brand { font-size:16px } .privacy { font-size:12px }
+  button { padding:9px 11px } .criteria { gap:10px } .rowHead { gap:4px }
+}
+
+nav { column-gap:clamp(12px,3.2vw,34px); row-gap:0 }
+nav button {font-size:clamp(13px,2.9vw,16px)}
+.findings {background:white;border:1px solid var(--line);border-radius:14px;margin:14px 0}
+.findings:empty {display:none}
+.finding {display:grid; grid-template-columns:minmax(105px,18%) 1fr;gap:12px;padding:16px 20px;align-items:start}
+.finding+.finding {border-top:1px solid var(--line)}
+.finding strong {font-size:14px;color:#853914}
+.panel summary+label {display:block;margin-top:18px}
+#grade {font-size:26px;color:var(--teal)}
+#diff input[type=file] {padding:28px 14px;border:1px dashed #8daba3;background:#f4faf7}
+#ratings select {margin-left:8px}
+@media(max-width:480px){nav{column-gap:12px}nav button{padding:10px 0} .finding{grid-template-columns:1fr;gap:4px} .privacy{font-size:11px}}
+</style>
+
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><span class="logo" aria-hidden="true">S</span> 스토리 인사이트 랩</div>
+  <span class="privacy">이 기기에서만 처리</span>
+</div></header>
+<main class="wrap">
+<nav aria-label="도구 선택">
+  <button id="chooseDiff" aria-pressed="true" aria-controls="diff">원고 비교</button>
+  <button id="chooseSub" aria-pressed="false" aria-controls="subtitles">자막 검수</button>
+  <button id="chooseCon" aria-pressed="false" aria-controls="continuity">설정 대조</button>
+  <button id="chooseBoard" aria-pressed="false" aria-controls="board">장면 점검</button>
+  <button id="chooseRate" aria-pressed="false" aria-controls="ratings">작품 평가표</button>
+</nav>
+<section id="board" hidden>
+  <div class="bar intro">
+    <div><h1>장면 점검표</h1><p>장면마다 확인한 항목을 표시하세요. 점검률은 검토한 비율입니다.</p></div>
+    <div class="actions"><button id="demo">예시 보기</button><button id="restore">불러오기</button>
+      <input hidden type="file" id="json" accept=".json"><button id="save" class="primary" disabled>점검표 저장</button></div>
+  </div>
+  <details class="panel" id="editor" open>
+    <summary>새 점검표 만들기</summary>
+    <div class="pair">
+      <label>장면 이름 <small>한 줄에 하나씩</small>
+        <textarea id="sceneNames" rows="5" placeholder="예) 도서관 문을 여는 날&#10;책갈피의 주인"></textarea></label>
+      <label>확인할 항목 <small>직접 고칠 수 있습니다</small>
+        <textarea id="questions" rows="5">등장인물이 맞는가?
+장소가 앞뒤 장면과 이어지는가?
+소품의 위치가 맞는가?
+시간의 흐름이 자연스러운가?</textarea></label>
+    </div>
+    <div class="bar"><span class="hint">최대 500장면 · 항목 20개</span><button class="primary" id="make">점검 시작</button></div>
+  </details>
+  <p id="boardError" role="alert"></p>
+  <div id="workspace" hidden>
+    <div class="stats panel" aria-live="polite">
+      <div class="completion"><span>전체 점검률</span><strong id="percentage"></strong>
+        <progress id="progress" max="100" aria-label="전체 점검률"></progress><small id="fraction"></small></div>
+      <div><span>미확인</span><strong id="open"></strong></div>
+      <div><span>수정 필요</span><strong id="revise"></strong></div>
+      <div><span>확인 완료</span><strong id="done"></strong></div>
+    </div>
+    <div class="bar toolbar"><h2 id="count"></h2>
+      <label>장면 표시 <select id="filter"><option value="all">전체</option><option value="open">미확인 있음</option><option value="revise">수정 필요 있음</option></select></label>
+    </div>
+    <div id="rows"></div>
+    <p class="hint">‘수정 필요’와 ‘확인 완료’를 점검한 항목으로 셉니다. ‘해당 없음’은 전체 항목 수에서 뺍니다.</p>
+  </div>
+  <p class="hint">창을 닫으면 입력 내용이 사라집니다. 계속 작업하려면 점검표를 JSON 파일로 저장하세요.</p>
+</section>
+<section id="diff">
+  <div class="bar intro"><div><h1>원고 두 편 비교</h1><p>초고와 수정본에서 달라진 구절을 찾고, 한글 저장 방식의 차이를 따로 확인하세요.</p></div>
+    <div class="actions"><button id="diffDemo">예시 보기</button><button id="clear">비우기</button></div></div>
+  <div class="panel">
+    <div class="pair">
+      <label>원본<input type="file" id="before" accept=".txt,text/plain"></label>
+      <label>비교본<input type="file" id="after" accept=".txt,text/plain"></label>
+    </div>
+    <div class="bar"><span class="hint">UTF-8 TXT · 파일당 최대 8 MiB, 15만 줄</span><button class="primary" id="run">비교하기</button></div>
+  </div>
+  <p id="diffError" role="alert"></p>
+  <div id="result" hidden>
+    <div class="bar toolbar"><h2 id="verdict" aria-live="polite"></h2><button id="export">원문 없이 결과 저장</button></div>
+    <div class="pair" id="metrics"></div>
+    <p id="notes"></p><div id="changes"></div><button id="more">다음 차이 보기</button>
+    <p class="hint">NFC 한글 조합, 줄바꿈 형식, 맨 앞 BOM을 통일한 뒤 비교합니다. 공백과 마지막 줄바꿈은 구분합니다.</p>
+  </div>
+</section>
+<section id="subtitles" hidden>
+  <div class="bar intro"><div><h1>자막 검수</h1><p>시간과 본문을 검사합니다. 대사 원문을 넣으면 처음 달라지는 위치도 표시합니다.</p></div>
+  <div class="actions"><button id="subDemo">예시 보기</button><button id="subReset">비우기</button></div></div>
+  <div class="panel"><div class="pair">
+    <label>자막 · SRT / WebVTT<input id="subFile" type="file" accept=".srt,.vtt,.txt">
+      <textarea id="caption" rows="8" placeholder="자막을 붙여 넣거나 파일을 여세요." spellcheck="false"></textarea></label>
+    <label>대사만 담은 원문 · 선택<input id="scriptFile" type="file" accept=".txt">
+      <textarea id="transcript" rows="8" placeholder="화자 이름이나 지문을 빼고 자막과 같은 순서로 적어 주세요."></textarea></label>
+  </div>
+  <div class="bar"><span class="hint">본문을 대조할 때 공백과 줄바꿈은 무시합니다.</span><button class="primary" id="subCheck">자막 검사</button></div></div>
+  <p id="subError" role="alert"></p><div id="subResult" aria-live="polite"></div>
+</section>
+<section id="continuity" hidden>
+  <div class="bar intro"><div><h1>설정 대조</h1><p>인물별 등장 시각과 장소를 대조합니다. 한 장면에 여러 명이 나오면 한 명씩 한 줄에 적으세요.</p></div>
+  <div class="actions"><button id="conDemo">예시 보기</button><button id="conReset">비우기</button></div></div>
+  <div class="panel"><div class="pair">
+    <label>장면 | 인물 | 장소 | 시작 | 종료<input id="scenesFile" type="file" accept=".txt,.tsv">
+      <textarea id="scenesInput" rows="7" placeholder="첫차 | 수안 | 역 | 08:00 | 08:30&#10;가게 | 수안 | 시장 | 08:10 | 08:20"></textarea></label>
+    <label>인물 이름 | 별명 · 선택<input id="rosterFile" type="file" accept=".txt">
+      <textarea id="roster" rows="7" placeholder="수안 | 김수안 | 반장&#10;한솔 | 최한솔"></textarea></label>
+  </div>
+  <div class="bar"><span class="hint">표에서 탭으로 구분한 5개 열도 붙여 넣을 수 있습니다. 다음 날은 2일 00:10처럼 쓰세요.</span><button class="primary" id="conCheck">설정 대조</button></div></div>
+  <p id="conError" role="alert"></p><div id="conResult" aria-live="polite"></div>
+</section>
+<section id="ratings" hidden>
+  <div class="bar intro"><div><h1>작품 평가표</h1><p>평가 항목과 중요도를 정한 뒤 직접 점수를 매기고 판단 근거를 남기세요.</p></div>
+  <div class="actions"><button id="rateDemo">예시 보기</button><button id="rateOpen">불러오기</button>
+  <input type="file" id="rateFile" accept=".json" hidden><button id="rateSave" class="primary">평가표 저장</button></div></div>
+  <details class="panel" id="rateSetup" open><summary>평가 기준 정하기</summary>
+  <label>항목별로 한 줄씩 입력하세요. 가중치는 1~10이며 생략하면 1입니다.
+  <textarea id="rubric" rows="4" maxlength="4000">사건의 개연성 | 2
+인물의 선택 | 2
+대사의 자연스러움 | 1</textarea></label>
+  <div class="bar"><span class="hint">예시 기준을 자유롭게 바꿀 수 있습니다.</span><button id="rateMake" class="primary">새 평가표 만들기</button></div></details>
+  <p id="rateError" role="alert"></p>
+  <div class="panel bar" id="gradeWrap"><h2>가중 평균</h2><strong id="grade" aria-live="polite"></strong></div>
+  <div id="ratingRows"></div>
+  <p class="hint">모든 적용 항목을 채우면 가중 평균을 100점으로 환산합니다. 평가표 파일에는 항목과 작성한 메모가 포함됩니다.</p>
+</section>
+</main>
+<footer class="wrap">Story Insight Lab · 0.1.0-rc.1 · MIT</footer>
+<script src="lab.js"></script>
+<script>
+"use strict";
+(() => {
+  const lab = StoryLab;
+  const $ = id => document.getElementById(id);
+  function node(tag, text, className) {
+    const element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function saveJSON(filename, data) {
+    const link = node("a");
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function read(file) {
+    if (!file) throw Error("두 파일을 모두 선택하세요.");
+    if (file.size > lab.MAX_BYTES) throw Error("파일당 최대 8 MiB까지 지원합니다.");
+    return lab.readUTF8(await file.arrayBuffer());
+  }
+  let board, dirty = false;
+  const labels = { open:"미확인", done:"확인 완료", revise:"수정 필요", skip:"해당 없음" };
+  const lines = id => $(id).value.split(/\r\n?|\n/).map(s => s.trim()).filter(Boolean);
+  function setBoard(candidate, edited) {
+    if (dirty && !confirm("저장하지 않은 점검 내용이 사라집니다. 새 점검표를 열까요?")) return;
+    board = candidate;
+    dirty = edited;
+    $("boardError").textContent = "";
+    $("editor").open = false;
+    $("workspace").hidden = false;
+    $("save").disabled = false;
+    $("filter").value = "all";
+    drawRows();
+  }
+  function updateTotals() {
+    const t = lab.tally(board.scenes.flatMap(row => row.values));
+    $("percentage").textContent = t.percent === null ? "—" : t.percent + "%";
+    $("fraction").textContent = t.total ? t.checked + " / " + t.total + "개" : "점검 대상 없음";
+    $("progress").value = t.percent ?? 0;
+    $("progress").hidden = !t.total;
+    for (const name of ["open", "revise", "done"]) $(name).textContent = t[name];
+  }
+  function sceneStatus(row) {
+    const t = lab.tally(row.values);
+    return t.total ? t.checked + " / " + t.total + " 확인 · 수정 " + t.revise : "해당 없음";
+  }
+  function drawRows() {
+    updateTotals();
+    const filter = $("filter").value;
+    const frag = document.createDocumentFragment();
+    let shown = 0;
+    board.scenes.forEach((row, index) => {
+      if (filter !== "all" && !row.values.includes(filter)) return;
+      shown++;
+      const card = node("article", undefined, "panel");
+      const header = node("div", undefined, "rowHead");
+      const status = node("span", sceneStatus(row));
+      header.append(node("h3", (index + 1) + ". " + row.name), status);
+      const controls = node("div", undefined, "criteria");
+      board.questions.forEach((q, i) => {
+        const label = node("label", q);
+        const select = node("select");
+        for (const [value, title] of Object.entries(labels)) select.add(new Option(title, value));
+        select.value = select.dataset.state = row.values[i];
+        select.onchange = () => {
+          dirty = true;
+          row.values[i] = select.dataset.state = select.value;
+          status.textContent = sceneStatus(row);
+          if (filter !== "all" && !row.values.includes(filter)) {
+            drawRows();
+            $("filter").focus();
+          } else updateTotals();
+        };
+        label.append(select);
+        controls.append(label);
+      });
+      card.append(header, controls);
+      frag.append(card);
+    });
+    $("count").textContent = "장면 " + shown + " / " + board.scenes.length;
+    $("rows").replaceChildren(frag);
+    if (!shown) $("rows").append(node("p", "조건에 맞는 장면이 없습니다."));
+  }
+  $("filter").onchange = drawRows;
+  $("make").onclick = () => {
+    try { setBoard(lab.makeBoard(lines("sceneNames"), lines("questions")), true); }
+    catch (e) { $("boardError").textContent = e.message; }
+  };
+  $("demo").onclick = () => {
+    const sample = lab.makeBoard(["분실물 센터에서 우산을 찾다", "버스에서 우산의 이름표를 읽다"],
+      ["등장인물이 맞는가?", "장소가 이어지는가?", "우산의 색이 같은가?", "시간이 맞는가?"]);
+    sample.scenes[0].values = ["done", "skip", "done", "done"];
+    sample.scenes[1].values = ["done", "open", "revise", "open"];
+    setBoard(sample, false);
+  };
+  $("save").onclick = () => {
+    saveJSON("scene-review.json", board);
+    dirty = false;
+  };
+  $("restore").onclick = () => $("json").click();
+  $("json").onchange = async () => {
+    const file = $("json").files[0];
+    if (!file) return;
+    try {
+      const text = await read(file);
+      setBoard(lab.validateBoard(JSON.parse(text.replace(/^\uFEFF/, ""))), false);
+    } catch (e) {
+      $("boardError").textContent = e instanceof SyntaxError ? "점검표 JSON 파일을 선택하세요." : e.message;
+    } finally { $("json").value = ""; }
+  };
+  window.addEventListener("beforeunload", e => {
+    if (dirty) { e.preventDefault(); e.returnValue = true; }
+  });
+
+  let result, cursor, generation = 0;
+  const titles = { removed:"빠진 부분", added:"추가된 부분", changed:"바뀐 부분" };
+  function reset(clear) {
+    generation++;
+    result = null;
+    $("result").hidden = true;
+    $("diffError").textContent = "";
+    $("changes").replaceChildren();
+    $("run").disabled = false;
+    if (clear) $("before").value = $("after").value = "";
+  }
+  const chars = (s, end = false) => {
+    if (s.length <= 120) return s;
+    return end ? "…" + s.slice(-120).replace(/^[\uDC00-\uDFFF]/, "")
+      : s.slice(0,120).replace(/[\uD800-\uDBFF]$/, "") + "…";
+  };
+  function excerpt(change, old) {
+    const [line, count] = old ? change.left : change.right;
+    const content = old ? change.oldPart : change.newPart;
+    const box = node("div", undefined, old ? "excerpt" : "excerpt new");
+    const range = count === 1 ? line + "행" : count ? line + "–" + (line+count-1) + "행" : "해당 행 없음";
+    box.append(node("strong", (old ? "원본 · " : "비교본 · ") + range));
+    if (count) box.append(chars(change.prefix,true), node("mark", chars(content).replace(/ /g,"·").replace(/\t/g,"⇥").replace(/\n/g,"↵\n") || (content ? "" : "∅")), chars(change.suffix));
+    return box;
+  }
+  function more() {
+    const limit = Math.min(cursor + 25, result.changes.length);
+    while (cursor < limit) {
+      const c = result.changes[cursor++];
+      const panel = node("article", undefined, "panel");
+      const pair = node("div", undefined, "pair");
+      pair.append(excerpt(c, true), excerpt(c, false));
+      panel.append(node("h3", cursor + ". " + titles[c.kind]), pair);
+      $("changes").append(panel);
+    }
+    $("more").hidden = cursor >= result.changes.length;
+  }
+  function describe(name, info) {
+    const panel = node("div", undefined, "panel");
+    const endings = Object.entries(info.endings).filter(([,v]) => v).map(([k,v]) => k+" "+v).join(" · ");
+    panel.append(node("h3", name + " · " + info.lines + "행"),
+      node("p", "분리된 한글 " + info.splitHangul + "자 · " + (info.nfc ? "NFC" : "NFC 변환 가능")),
+      node("p", (info.bom ? "BOM 있음" : "BOM 없음") + " · " + (endings || "줄바꿈 없음")));
+    return panel;
+  }
+  function present(before, after, demo) {
+    result = lab.compare(before, after);
+    $("verdict").textContent = (demo ? "예시 · " : "") + (result.identical ? "두 파일이 같습니다" :
+      result.sameText ? "저장 방식만 다릅니다" : "본문 차이 " + result.changes.length + "곳");
+    $("metrics").replaceChildren(describe("원본",result.before),describe("비교본",result.after));
+    const messages = [];
+    if (!result.sameLineBreaks) messages.push("줄바꿈의 개수나 종류가 다릅니다.");
+    if (result.sameText && !result.sameBeforeNFC) messages.push("유니코드 정규화 후 본문이 일치합니다.");
+    if (!result.sameText) messages.push("표시한 부분에서 ·는 공백, ⇥는 탭, ↵는 줄바꿈, ∅는 빈 부분입니다. 긴 구간은 일부만 표시합니다.");
+    $("notes").textContent = messages.join(" ");
+    $("result").hidden = false;
+    cursor = 0;
+    more();
+  }
+  for (const id of ["before", "after"]) $(id).onchange = () => reset(false);
+  $("clear").onclick = () => reset(true);
+  $("more").onclick = more;
+  $("export").onclick = () => saveJSON("comparison.json", lab.report(result));
+  $("run").onclick = async () => {
+    reset(false);
+    const token = generation;
+    $("run").disabled = true;
+    try {
+      const [a,b] = await Promise.all([read($("before").files[0]), read($("after").files[0])]);
+      if (token === generation) present(a,b,false);
+    } catch (e) {
+      if (token === generation) $("diffError").textContent = e.message;
+    } finally { if (token === generation) $("run").disabled = false; }
+  };
+  $("diffDemo").onclick = () => {
+    reset(true);
+    present("공원 안내도\r\n북문 출입구\r\n자전거 보관소", "공원 안내도".normalize("NFD")+"\n북문 입구\n자전거 보관소",true);
+  };
+  const screens = {chooseBoard:"board", chooseDiff:"diff", chooseSub:"subtitles", chooseCon:"continuity", chooseRate:"ratings"};
+  function navigate(active) {
+    for (const [button,section] of Object.entries(screens)) {
+      $(section).hidden = active !== section;
+      $(button).setAttribute("aria-pressed", String(active === section));
+    }
+  }
+  for (const [button,section] of Object.entries(screens)) $(button).onclick = () => navigate(section);
+  const messages = {
+    NUMBER:"자막 번호를 확인하세요.", REPEATED_ID:"자막 식별자가 반복됩니다.", ORDER_ID:"번호가 앞 자막보다 작습니다.",
+    GAP:"자막 번호가 건너뜁니다. 누락 여부를 확인하세요.", TIMESTAMP:"시작 또는 종료 시각의 형식을 확인하세요.",
+    DURATION:"종료 시각이 시작과 같거나 더 이릅니다.", ORDER:"앞 자막보다 먼저 시작합니다.",
+    OVERLAP:"표시 시간이 겹칩니다.", EMPTY:"자막 내용이 비어 있습니다.", REPEAT:"직전 대사와 똑같습니다.",
+    SEPARATOR:"자막 구간 사이의 빈 줄을 확인하세요.", NO_CUES:"읽을 수 있는 자막이 없습니다.",
+    SCRIPT:"원문과 처음 달라지는 부분입니다.", FIELDS:"장면, 인물, 장소, 시작, 종료 다섯 칸을 채우세요.",
+    CLOCK:"시각이나 날짜를 확인하세요. 종료는 시작보다 늦어야 합니다.", NAME:"인물 목록에 없는 이름입니다.",
+    SCENE:"같은 장면과 인물에 대한 정보가 다릅니다.", SAME_ROW:"같은 장면 정보가 중복됩니다.",
+    LOCATION:"이 인물의 등장 시간이 다른 장소와 겹칩니다."
+  };
+  function output(prefix, title, value) {
+    const dest = $(prefix+"Result");
+    dest.replaceChildren();
+    const bar = node("div",undefined,"bar toolbar");
+    const download = node("button","원문 없이 결과 저장");
+    download.onclick = () => saveJSON(prefix+"-report.json",value);
+    bar.append(node("h2",title+" · 확인할 사항 "+value.issues.length+"건"),download);
+    dest.append(bar);
+    if (value.mismatch) dest.append(node("p","공백을 뺀 원문 "+value.mismatch.position+"번째 글자부터 자막 "+value.mismatch.line+"행 부근과 대조하세요.","hint"));
+    else if (value.compared && value.cues) dest.append(node("p","공백을 제외한 대사 원문과 자막 본문이 같습니다.","hint"));
+    if (!value.issues.length) dest.append(node("p","현재 규칙에서 발견한 문제가 없습니다."));
+    const group = node("div",undefined,"findings");
+    const moreButton = node("button","다음 항목 보기");
+    let index = 0;
+    function show() {
+      const max = Math.min(index + 40,value.issues.length);
+      while (index < max) {
+        const issue = value.issues[index++];
+        const line = node("div",undefined,"finding");
+        line.append(node("strong",issue.line+"행"+(issue.related ? " · "+issue.related+"행" : "")),
+          node("span",messages[issue.code]));
+        group.append(line);
+      }
+      moreButton.hidden = index === value.issues.length;
+    }
+    moreButton.onclick = show;
+    dest.append(group,moreButton);
+    show();
+  }
+  function checker(prefix, ids, files, examples, op, describe) {
+    let generation = 0;
+    function reset() {
+      generation++;
+      $(prefix+"Error").textContent = "";
+      $(prefix+"Result").replaceChildren();
+    }
+    const check = () => {
+      $(prefix+"Error").textContent = "";
+      $(prefix+"Result").replaceChildren();
+      try {
+        const values = ids.map(id => $(id).value);
+        if (!values[0].trim()) throw Error("검사할 내용을 먼저 입력하세요.");
+        if (values.some(s=>new Blob([s]).size > lab.MAX_BYTES)) throw Error("입력란마다 8 MiB까지만 지원합니다.");
+        const r = op(...values);
+        output(prefix,describe(r),r);
+      } catch(e) { $(prefix+"Error").textContent = e.message; }
+    };
+    ids.forEach((id,i) => {
+      $(id).oninput = () => {
+        $(files[i]).value = "";
+        reset();
+      };
+      $(files[i]).onchange = async () => {
+        const file = $(files[i]).files[0];
+        if (!file) return;
+        reset();
+        $(id).value = "";
+        const token = generation;
+        try {
+          const value = await read(file);
+          if ($(files[i]).files[0] === file) {$(id).value = value; $(prefix+"Result").replaceChildren();}
+        } catch(e) { if (generation === token) $(prefix+"Error").textContent = e.message; }
+      };
+    });
+    function assign(values) {
+      if (ids.some(id=>$(id).value.trim()) && !confirm("입력한 내용을 바꿀까요?")) return false;
+      reset();
+      files.forEach(id=>$(id).value="");
+      ids.forEach((id,i)=>$(id).value=values[i]);
+      return true;
+    }
+    $(prefix+"Check").onclick = check;
+    $(prefix+"Demo").onclick = () => { if (assign(examples)) check(); };
+    $(prefix+"Reset").onclick = () => assign(["",""]);
+  }
+  checker("sub",["caption","transcript"],["subFile","scriptFile"],[
+    "1\n00:00:01,000 --> 00:00:03,500\n북문에서 봐요.\n\n3\n00:00:03,200 --> 00:00:05,000\n표를 챙겨요.",
+    "북문에서 봐요.\n차표를 챙겨요."], Review.subtitles, r=>r.format+" · 자막 "+r.cues+"개");
+  checker("con",["scenesInput","roster"],["scenesFile","rosterFile"],[
+    "첫차 | 김수안 | 역 | 08:00 | 08:30\n가게 | 반장 | 시장 | 08:10 | 08:20\n환승 | 한솜 | 터미널 | 08:35 | 08:50",
+    "김수안 | 반장\n한솔"],Review.continuity,r=>"등장 기록 "+r.rows+"개 · 인물 표기 "+r.actors+"개");
+
+  let grades = [], gradeDirty = false;
+  function changeGrade() {
+    const g = Review.score(grades);
+    $("grade").textContent = g.missing ? "미평가 "+g.missing+"개" : g.total ? g.points+" / 100" : "평가할 항목 없음";
+  }
+  function renderGrade(values, edit) {
+    Review.score(values);
+    if (gradeDirty && !confirm("저장하지 않은 평점과 메모를 바꿀까요?")) return;
+    grades = values.map(({name,weight,value,note})=>({name,weight,value,note}));
+    gradeDirty = edit;
+    $("rateSetup").open = false;
+    $("rateSave").disabled = false;
+    $("gradeWrap").hidden = false;
+    $("rateError").textContent = "";
+    $("ratingRows").replaceChildren();
+    grades.forEach(row=>{
+      const box = node("div",undefined,"panel bar");
+      const label = node("label",row.name+" · 가중치 "+row.weight+" ");
+      const sel = node("select");
+      sel.add(new Option("미평가",""));
+      for (let i=1;i<=5;i++) sel.add(new Option(i+"점",String(i)));
+      sel.add(new Option("해당 없음","skip"));
+      sel.value = String(row.value ?? "");
+      sel.onchange = () => {
+        row.value = sel.value === "skip" ? "skip" : sel.value ? Number(sel.value) : null;
+        gradeDirty = true;
+        changeGrade();
+      };
+      const memo = node("textarea");
+      memo.rows = 2;
+      memo.maxLength = 1000;
+      memo.placeholder = "평가 근거를 적으세요.";
+      memo.setAttribute("aria-label",row.name+" 평가 근거");
+      memo.value = row.note;
+      memo.oninput = () => { row.note = memo.value;gradeDirty = true; };
+      label.append(sel);
+      box.append(label,memo);
+      $("ratingRows").append(box);
+    });
+    changeGrade();
+  }
+  $("rateSave").disabled = $("gradeWrap").hidden = true;
+  $("rateMake").onclick = () => {
+    try {
+      const items = lines("rubric").map(line=>{
+        const [name,w,...rest] = line.split("|").map(s=>s.trim());
+        if (rest.length) throw Error("한 줄에 항목 하나와 가중치 하나만 입력하세요.");
+        return {name,weight:Number(w ?? "1"),value:null,note:""};
+      });
+      renderGrade(items,true);
+    } catch(e) { $("rateError").textContent=e.message; }
+  };
+  $("rateDemo").onclick = () => renderGrade([
+    {name:"사건의 개연성",weight:2,value:4,note:"매표소가 닫혀 있어 다음 버스를 타는 이유가 분명하다."},
+    {name:"인물의 선택",weight:2,value:3,note:"집까지 걸을 수 있는데도 버스를 기다리는 이유를 확인한다."},
+    {name:"대사의 자연스러움",weight:1,value:5,note:"막차 시간을 묻는 대화가 짧고 자연스럽다."}],false);
+  $("rateSave").onclick = () => { saveJSON("ratings.json",{version:1,items:grades});gradeDirty=false; };
+  $("rateOpen").onclick = () => $("rateFile").click();
+  $("rateFile").onchange = async () => {
+    try {
+      const data = JSON.parse((await read($("rateFile").files[0])).replace(/^\uFEFF/,""));
+      if (data.version!==1) throw Error();
+      renderGrade(data.items,false);
+    } catch { $("rateError").textContent="이 도구에서 저장한 평가표 JSON 파일을 사용하세요."; }
+    finally { $("rateFile").value=""; }
+  };
+  window.addEventListener("beforeunload",e=>{if (gradeDirty) { e.preventDefault(); e.returnValue = true; }});
+})();
+</script>
+</body></html>
